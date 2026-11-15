@@ -68,5 +68,15 @@
     return /^\+[1-9]\d{6,14}$/.test(p) ? p : null;
   }
 
-  g.SS = { draw, encode, decode, normalizePhone };
+  // One person per line: "Ana +55 11 91234-5678", "Ana, +55...", "Ana<TAB>+55...", or just "Ana".
+  function parseList(text) {
+    return String(text).split(/\r?\n/).map(line => {
+      const m = line.match(/(\+?\d[\d\s\-().]*)$/);
+      const phone = m ? m[1].trim() : '';
+      const name = (m ? line.slice(0, m.index) : line).replace(/^[\s\-*•\d.)]+(?=\D)|[\s,;:|\t-]+$/g, '').trim();
+      return { name, phone };
+    }).filter(p => p.name);
+  }
+
+  g.SS = { draw, encode, decode, normalizePhone, parseList };
 })(globalThis);

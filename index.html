@@ -37,7 +37,9 @@
      <div class="fields">
       <div><label for="ev-name" data-i18n="eventName"></label><input id="ev-name" class="in" data-ev="name" data-i18n-ph="eventNamePh" maxlength="60"></div>
       <div><label for="ev-budget" data-i18n="budget"></label><input id="ev-budget" class="in" data-ev="budget" data-i18n-ph="budgetPh" maxlength="30"></div>
-      <div><label for="ev-date" data-i18n="date"></label><input id="ev-date" class="in" data-ev="date" type="date"></div>
+      <div><label for="ev-date" data-i18n="date"></label>
+       <div class="datebox"><span class="in datefake" id="ev-date-text" aria-hidden="true"></span><input id="ev-date" data-ev="date" type="date"></div>
+      </div>
      </div>
     </section>
 
@@ -46,14 +48,21 @@
      <p class="sub" data-i18n="peopleSub"></p>
      <div class="plist" id="people"></div>
      <button type="button" class="btn ghost" id="add-person" data-i18n="addPerson"></button>
+     <details class="import" id="import">
+      <summary class="btn ghost" data-i18n="importBtn"></summary>
+      <label for="import-text" class="sub" data-i18n="importHint"></label>
+      <textarea id="import-text" class="in" rows="6" data-i18n-ph="importPh"></textarea>
+      <button type="button" class="btn" id="import-add" data-i18n="importAdd"></button>
+     </details>
     </section>
 
     <section class="card">
      <h2><span data-i18n="excl"></span> <span class="n" id="excl-count"></span></h2>
      <p class="sub" data-i18n="exclSub"></p>
-     <div class="chips" id="chips"></div>
+     <ul class="exlist" id="chips"></ul>
      <p class="muted" id="excl-need" data-i18n="exclNeed"></p>
-     <div id="excl-form">
+     <div id="excl-form" class="exform">
+      <p class="formtitle" data-i18n="exclAddTitle"></p>
       <div class="exadd">
        <div class="exrow">
         <select class="in" id="ex-a" data-i18n-aria="who"></select>

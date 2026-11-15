@@ -75,7 +75,21 @@ test('link codec round-trips and hides the name', () => {
   assert.equal(decode(''), null);
 });
 
+test('pasted list parsing', () => {
+  const text = 'Ana +55 11912345678\nMax, +48 600 100 200\n\nCatarina\t+55 (21) 98765-4321\nAdilson +55\nJoão\n1. Zoë +44 7700 900123\n';
+  assert.deepEqual(globalThis.SS.parseList(text), [
+    { name: 'Ana', phone: '+55 11912345678' },
+    { name: 'Max', phone: '+48 600 100 200' },
+    { name: 'Catarina', phone: '+55 (21) 98765-4321' },
+    { name: 'Adilson', phone: '+55' },
+    { name: 'João', phone: '' },
+    { name: 'Zoë', phone: '+44 7700 900123' },
+  ]);
+});
+
 test('phone normalisation', () => {
+  assert.equal(normalizePhone('+55 11912345678'), '+5511912345678');
+  assert.equal(normalizePhone('+55 (21) 98765-4321'), '+5521987654321');
   assert.equal(normalizePhone('+48 600-111 222'), '+48600111222');
   assert.equal(normalizePhone('+44 (7700) 900.123'), '+447700900123');
   assert.equal(normalizePhone('600111222'), null);

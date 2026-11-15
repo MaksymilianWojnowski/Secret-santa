@@ -18,7 +18,7 @@ function t(key, vars = {}) {
 
 function formatDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-  return m ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(m[1], m[2] - 1, m[3])) : '';
+  return m ? new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(m[1], m[2] - 1, m[3])) : '';
 }
 
 function applyI18n() {
@@ -106,6 +106,8 @@ function initOrganizer() {
   };
   const byId = id => state.people.find(p => p.id === id);
   const named = () => state.people.filter(p => p.name.trim());
+  // a bare country code like "+55" counts as "no number"
+  const hasPhone = p => p.phone.replace(/\D/g, '').length > 4;
 
   $('org').hidden = false;
 
@@ -115,9 +117,17 @@ function initOrganizer() {
     el.oninput = () => {
       state.event[el.dataset.ev] = el.value;
       save();
+      renderDate();
       renderSide();
     };
   });
+  const dateIn = $('ev-date');
+  dateIn.addEventListener('click', () => { try { dateIn.showPicker(); } catch { /* old browser: native behaviour */ } });
+  function renderDate() {
+    const txt = formatDate(state.event.date);
+    $('ev-date-text').textContent = txt || t('pickDate');
+    $('ev-date-text').classList.toggle('empty', !txt);
+  }
 
   /* ---- people ---- */
   const list = $('people');
@@ -171,26 +181,41 @@ function initOrganizer() {
     list.lastElementChild.querySelector('input').focus();
   };
 
+  $('import-add').onclick = () => {
+    const taken = new Set(state.people.map(p => p.name.trim().toLowerCase()));
+    const fresh = SS.parseList($('import-text').value).filter(p => !taken.has(p.name.toLowerCase()) && taken.add(p.name.toLowerCase()));
+    state.people = state.people.filter(p => p.name.trim() || p.phone.trim()).concat(fresh.map(p => ({ id: uid(), ...p })));
+    if (!state.people.length) state.people.push(blank());
+    $('import-text').value = '';
+    $('import').open = false;
+    save();
+    renderAll();
+  };
+
   /* ---- exclusions ---- */
   $('ex-both').checked = state.both;
   $('ex-both').onchange = e => { state.both = e.target.checked; save(); };
+  let justAdded = -1;
   function renderExcl() {
-    const chips = $('chips');
-    chips.textContent = '';
+    const ul = $('chips');
+    ul.textContent = '';
     state.excl.forEach((x, i) => {
-      const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.innerHTML = '<span></span><span class="arr" aria-hidden="true"></span><span></span><button type="button" class="ico">✕</button>';
-      const [a, arr, b] = chip.children;
-      a.textContent = byId(x.a)?.name || '?';
-      arr.textContent = x.both ? '↮' : '→';
-      b.textContent = byId(x.b)?.name || '?';
-      const del = chip.querySelector('button');
+      const li = document.createElement('li');
+      li.innerHTML = '<span></span><button type="button" class="ico">✕</button>';
+      li.firstChild.textContent = t(x.both ? 'chipBoth' : 'chipOne', { a: byId(x.a)?.name || '?', b: byId(x.b)?.name || '?' });
+      if (i === justAdded) li.className = 'new';
+      const del = li.querySelector('button');
       del.setAttribute('aria-label', t('removeExcl'));
       del.onclick = () => { state.excl.splice(i, 1); save(); renderExcl(); renderSide(); };
-      chips.appendChild(chip);
+      ul.appendChild(li);
     });
-    if (!state.excl.length) chips.innerHTML = `<span class="muted">${t('exclEmpty')}</span>`;
+    justAdded = -1;
+    if (!state.excl.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = t('exclEmpty');
+      ul.appendChild(li);
+    }
 
     const people = named();
     $('excl-need').hidden = people.length >= 2;
@@ -208,7 +233,7 @@ function initOrganizer() {
     const a = $('ex-a').value, b = $('ex-b').value, both = $('ex-both').checked;
     if (!a || !b || a === b) return;
     const dup = state.excl.some(x => (x.a === a && x.b === b) || (x.both && x.a === b && x.b === a));
-    if (!dup) state.excl.push({ a, b, both });
+    if (!dup) justAdded = state.excl.push({ a, b, both }) - 1;
     $('alert').hidden = true;
     save();
     renderExcl();
@@ -234,7 +259,7 @@ function initOrganizer() {
       if (!name) return mark(i, 'name'), t('errName', { n: i + 1 });
       if (seen.has(name.toLowerCase())) return mark(i, 'name'), t('errDup', { name });
       seen.add(name.toLowerCase());
-      if (!SS.normalizePhone(p.phone)) return mark(i, 'phone'), t('errPhone', { name });
+      if (hasPhone(p) && !SS.normalizePhone(p.phone)) return mark(i, 'phone'), t('errPhone', { name });
     }
     if (state.people.length < 3) return t('errTooFew');
     return null;
@@ -271,17 +296,17 @@ function initOrganizer() {
 
   /* ---- side / sending ---- */
   const baseUrl = () => location.href.split('#')[0];
-  function waLink(p) {
+  function message(p) {
     const ev = state.event;
-    const text = t('msg', {
+    return t('msg', {
       name: p.name.trim(),
       event: ev.name.trim(),
       budget: ev.budget.trim(),
       date: formatDate(ev.date),
       link: `${baseUrl()}#r=${state.draw[p.id]}`,
     });
-    return `https://wa.me/${SS.normalizePhone(p.phone).slice(1)}?text=${encodeURIComponent(text)}`;
   }
+  const markSent = id => setTimeout(() => { state.sent[id] = true; save(); renderSide(); }, 300);
 
   function renderSide() {
     const n = named().length;
@@ -313,21 +338,28 @@ function initOrganizer() {
       box.setAttribute('aria-label', t('markSent', { name: p.name }));
       box.onchange = () => { state.sent[p.id] = box.checked; save(); renderSide(); };
       row.querySelector('b').textContent = p.name;
-      row.querySelector('small').textContent = p.phone;
+      row.querySelector('small').textContent = hasPhone(p) ? p.phone : t('noPhone');
       if (done) {
         const s = document.createElement('span');
         s.className = 'sent';
         s.textContent = t('sent');
         row.appendChild(s);
-      } else {
+      } else if (hasPhone(p)) {
         const a = document.createElement('a');
         a.className = 'btn wa';
-        a.href = waLink(p);
+        a.href = `https://wa.me/${SS.normalizePhone(p.phone).slice(1)}?text=${encodeURIComponent(message(p))}`;
         a.target = '_blank';
         a.rel = 'noopener';
         a.textContent = t('whatsapp');
-        a.onclick = () => setTimeout(() => { state.sent[p.id] = true; save(); renderSide(); }, 300);
+        a.onclick = () => markSent(p.id);
         row.appendChild(a);
+      } else {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn';
+        b.textContent = t('copyMsg');
+        b.onclick = () => navigator.clipboard.writeText(message(p)).then(() => markSent(p.id), () => prompt('', message(p)));
+        row.appendChild(b);
       }
       listEl.appendChild(row);
     });
@@ -339,6 +371,7 @@ function initOrganizer() {
   function renderAll() {
     applyI18n();
     renderPeople();
+    renderDate();
     renderExcl();
     renderSide();
   }
