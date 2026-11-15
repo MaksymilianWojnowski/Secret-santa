@@ -53,7 +53,7 @@ if (token) {
     applyI18n();
     document.title = 'Secret Santa 🎁';
     if (!data) {
-      rev.querySelectorAll('.intro,.giftbtn,.tap,.result,.eyebrow').forEach(el => (el.hidden = true));
+      rev.querySelectorAll('.intro,.scene,.tap,.eyebrow').forEach(el => (el.hidden = true));
       $('r-invalid').hidden = false;
       return;
     }
@@ -70,15 +70,37 @@ if (token) {
   mountLangs(render);
   render();
 
+  // Timing of the whole sequence lives in styles.css (.opened rules); JS only adds confetti.
   $('gift').onclick = () => {
-    $('gift').classList.add('open');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => rev.classList.add('revealed'), reduce ? 0 : 650);
+    rev.classList.add('opened');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) confetti();
   };
   $('again').onclick = () => {
-    rev.classList.remove('revealed');
-    $('gift').classList.remove('open');
+    rev.classList.remove('opened');
+    document.querySelectorAll('.confetti').forEach(c => c.remove());
+    $('gift').focus();
   };
+
+  function confetti() {
+    const colors = ['#b3262e', '#c99a3c', '#2f5d46', '#e8c56d', '#ffffff', '#d9434b'];
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement('span');
+      c.className = 'confetti';
+      const w = 5 + Math.random() * 6;
+      c.style.cssText = `width:${w}px;height:${w * (0.4 + Math.random() * 0.8)}px;background:${colors[i % colors.length]}`;
+      $('scene').appendChild(c);
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.2;
+      const v = 120 + Math.random() * 170;
+      const x = Math.cos(ang) * v, y = Math.sin(ang) * v, r = (Math.random() - 0.5) * 720;
+      c.animate([
+        { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+        { transform: 'translate(-50%,-50%)', opacity: 1, offset: 0.05 },
+        { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${r / 2}deg)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(calc(-50% + ${x * 1.25}px), calc(-50% + ${y + 260}px)) rotate(${r}deg)`, opacity: 0 },
+      ], { duration: 1700 + Math.random() * 900, delay: 330 + Math.random() * 120, easing: 'cubic-bezier(.2,.6,.35,1)', fill: 'both' })
+        .onfinish = () => c.remove();
+    }
+  }
 
   const snow = $('snow');
   for (let i = 0; i < 28; i++) {
