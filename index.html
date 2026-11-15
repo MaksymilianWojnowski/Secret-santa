@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe4">
+<title>Secret Santa</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<template id="langs-tpl">
+ <div class="langs" role="group" aria-label="Language">
+  <button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button>
+ </div>
+</template>
+
+<!-- ================= ORGANIZER ================= -->
+<main id="org" class="page" hidden>
+ <div class="wrap">
+  <header class="hdr">
+   <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/></svg></div>
+   <div class="grow"><h1>Secret Santa</h1><p data-i18n="tagline"></p></div>
+   <div class="langs-slot"></div>
+  </header>
+
+  <div class="grid">
+   <fieldset class="col" id="form">
+    <section class="card">
+     <h2 data-i18n="event"></h2>
+     <p class="sub" data-i18n="eventSub"></p>
+     <div class="fields">
+      <div><label for="ev-name" data-i18n="eventName"></label><input id="ev-name" class="in" data-ev="name" data-i18n-ph="eventNamePh" maxlength="60"></div>
+      <div><label for="ev-budget" data-i18n="budget"></label><input id="ev-budget" class="in" data-ev="budget" data-i18n-ph="budgetPh" maxlength="30"></div>
+      <div><label for="ev-date" data-i18n="date"></label><input id="ev-date" class="in" data-ev="date" type="date"></div>
+     </div>
+    </section>
+
+    <section class="card">
+     <h2><span data-i18n="people"></span> <span class="n" id="people-count"></span></h2>
+     <p class="sub" data-i18n="peopleSub"></p>
+     <div class="plist" id="people"></div>
+     <button type="button" class="btn ghost" id="add-person" data-i18n="addPerson"></button>
+    </section>
+
+    <section class="card">
+     <h2><span data-i18n="excl"></span> <span class="n" id="excl-count"></span></h2>
+     <p class="sub" data-i18n="exclSub"></p>
+     <div class="chips" id="chips"></div>
+     <p class="muted" id="excl-need" data-i18n="exclNeed"></p>
+     <div id="excl-form">
+      <div class="exadd">
+       <div class="exrow">
+        <select class="in" id="ex-a" data-i18n-aria="who"></select>
+        <span class="mid" data-i18n="cannotDraw"></span>
+        <select class="in" id="ex-b" data-i18n-aria="whom"></select>
+       </div>
+       <button type="button" class="btn" id="ex-add" data-i18n="add"></button>
+      </div>
+      <label class="check"><input type="checkbox" id="ex-both"> <span data-i18n="bothWays"></span></label>
+     </div>
+    </section>
+   </fieldset>
+
+   <aside class="col side">
+    <section class="card drawcard">
+     <div class="stats">
+      <div><b id="st-people"></b><span id="st-people-l"></span></div>
+      <div><b id="st-excl"></b><span id="st-excl-l"></span></div>
+      <div id="st-budget-box"><b id="st-budget"></b><span data-i18n="budgetWord"></span></div>
+     </div>
+     <div class="alert" id="alert" role="alert" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>
+      <div><b id="alert-title"></b><span id="alert-text"></span></div>
+     </div>
+     <button type="button" class="btn primary" id="draw" data-i18n="drawBtn"></button>
+     <button type="button" class="btn ghost" id="new-draw" data-i18n="newDraw" hidden></button>
+     <p class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="note"></span></p>
+    </section>
+
+    <section class="card" id="send-card" hidden>
+     <h2><span data-i18n="send"></span> <span class="n" id="sent-count"></span></h2>
+     <div class="progress"><i id="sent-bar"></i></div>
+     <div id="send-list"></div>
+    </section>
+   </aside>
+  </div>
+ </div>
+</main>
+
+<!-- ================= REVEAL ================= -->
+<main id="rev" class="reveal" hidden>
+ <div class="snow" id="snow" aria-hidden="true"></div>
+ <div class="langs-slot"></div>
+ <p class="eyebrow" id="r-event"></p>
+ <div class="intro">
+  <h2 id="r-hi"></h2>
+  <p class="hi" data-i18n="hiSub"></p>
+ </div>
+ <button type="button" class="giftbtn" id="gift" data-i18n-aria="open">
+  <span class="lid"><span class="bow"></span></span>
+  <span class="box"></span>
+ </button>
+ <p class="tap" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V6a2 2 0 1 1 4 0v5m0-1a2 2 0 1 1 4 0v3a7 7 0 0 1-14 0v-2a2 2 0 1 1 4 0"/></svg><span data-i18n="tap"></span></p>
+ <div class="result" aria-live="polite">
+  <p class="lbl" id="r-lbl"></p>
+  <p class="name" id="r-name"></p>
+  <div class="details">
+   <div id="r-budget-box"><small data-i18n="budget"></small><b id="r-budget"></b></div>
+   <div id="r-date-box"><small data-i18n="exchange"></small><b id="r-date"></b></div>
+  </div>
+  <p class="secret" data-i18n="secret"></p>
+  <button type="button" class="again" id="again" data-i18n="close"></button>
+ </div>
+ <p class="invalid" id="r-invalid" data-i18n="invalid" hidden></p>
+</main>
+
+<script src="core.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

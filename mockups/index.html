@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa – mocki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ---------- mock switcher (nie jest częścią designu) ---------- */
+.mockbar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px 12px;background:#222;color:#eee;font:500 12px/1 Inter,system-ui,sans-serif}
+.mockbar .grp{display:flex;background:#333;border-radius:8px;padding:2px}
+.mockbar button{border:0;background:none;padding:7px 10px;border-radius:6px;color:#bbb}
+.mockbar button[aria-pressed=true]{background:#fff;color:#111}
+
+/* ---------- tokens ---------- */
+[data-v=a]{
+  --bg:#f6efe4;--surface:#fffaf2;--surface-2:#f1e7d8;--line:#e3d5c0;
+  --text:#2b1f1a;--muted:#7a6a5e;--primary:#b3262e;--primary-ink:#fff;--primary-hover:#951d24;
+  --accent:#2f5d46;--accent-soft:#e3ece4;--gold:#c99a3c;--danger:#b3262e;--danger-soft:#f8e1df;
+  --radius:18px;--radius-sm:12px;--shadow:0 1px 0 rgba(80,50,20,.05),0 8px 24px -12px rgba(80,50,20,.25);
+  --f-head:'Fraunces',Georgia,serif;--f-body:'Nunito Sans',system-ui,sans-serif;--f-num:'Nunito Sans',system-ui,sans-serif;
+}
+[data-v=b]{
+  --bg:#0c0d10;--surface:#14161b;--surface-2:#1b1e24;--line:#262a32;
+  --text:#ecedef;--muted:#8b909a;--primary:#c8f051;--primary-ink:#0c0d10;--primary-hover:#d8ff6a;
+  --accent:#c8f051;--accent-soft:rgba(200,240,81,.1);--gold:#c8f051;--danger:#ff6b5a;--danger-soft:rgba(255,107,90,.1);
+  --radius:14px;--radius-sm:10px;--shadow:none;
+  --f-head:'Inter',system-ui,sans-serif;--f-body:'Inter',system-ui,sans-serif;--f-num:'JetBrains Mono',ui-monospace,monospace;
+}
+
+#root{background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body);min-height:100vh}
+/* A: delikatne płatki śniegu w tle */
+[data-v=a] .stage{background-image:radial-gradient(circle at 12% 8%,rgba(179,38,46,.06) 0 140px,transparent 141px),radial-gradient(circle at 92% 30%,rgba(47,93,70,.07) 0 180px,transparent 181px)}
+
+.stage{min-height:calc(100vh - 44px)}
+.screen{display:none}
+.screen.on{display:block}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+
+/* ---------- header ---------- */
+.hdr{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+[data-v=a] .logo{background:var(--primary);color:#fff}
+[data-v=b] .logo{border:1px solid var(--line);color:var(--accent)}
+.hdr h1{font:700 22px/1.15 var(--f-head);letter-spacing:-.01em}
+[data-v=b] .hdr h1{font-weight:600;font-size:18px;letter-spacing:-.02em}
+.hdr p{color:var(--muted);font-size:14px}
+
+/* ---------- layout ---------- */
+.grid{display:grid;gap:16px}
+@media(min-width:900px){
+  .grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+  .side{position:sticky;top:68px}
+  .hdr{margin-bottom:32px}
+}
+[data-v=b] .grid{gap:12px}
+@media(min-width:900px){[data-v=b] .grid{gap:40px}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.col{display:grid;gap:16px}
+[data-v=b] .col{gap:12px}
+.card h2{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--f-head);margin-bottom:4px}
+[data-v=a] .card h2{font-weight:700}
+[data-v=b] .card h2{font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.card h2 .n{font:500 12px/1 var(--f-num);color:var(--muted);margin-left:auto}
+.card .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+[data-v=b] .card .sub{margin-top:4px}
+
+/* ---------- form ---------- */
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+[data-v=b] label{font-weight:500}
+.in{width:100%;min-height:44px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);outline:none;transition:border-color .15s,box-shadow .15s}
+[data-v=a] .in{background:#fff}
+.in:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.in.num{font-family:var(--f-num);font-size:15px}
+.fields{display:grid;gap:12px}
+@media(min-width:560px){.fields.three{grid-template-columns:2fr 1fr 1fr}}
+
+/* participants */
+.plist{display:grid;gap:8px;margin-bottom:12px}
+.prow{display:grid;grid-template-columns:32px 1fr 44px;gap:8px;align-items:center}
+.prow .ins{display:grid;gap:6px}
+@media(min-width:560px){.prow .ins{grid-template-columns:1fr 1.1fr}}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--f-body)}
+[data-v=a] .av{background:var(--accent-soft);color:var(--accent)}
+[data-v=b] .av{background:var(--surface-2);color:var(--muted);font-weight:500}
+.prow.me .av{background:var(--primary);color:var(--primary-ink)}
+.ico{width:44px;height:44px;border-radius:var(--radius-sm);border:1px solid transparent;background:none;display:grid;place-items:center;color:var(--muted)}
+.ico:hover{background:var(--surface-2);color:var(--danger)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:2px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:var(--radius-sm);border:1px solid var(--line);background:transparent;font-weight:600;transition:background .15s,transform .1s,border-color .15s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{width:100%;border-style:dashed;color:var(--muted)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);width:100%;min-height:56px;font-size:17px}
+[data-v=a] .btn.primary{border-radius:999px;box-shadow:0 8px 20px -8px rgba(179,38,46,.6)}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff;padding:8px 14px;min-height:40px;font-size:14px;white-space:nowrap}
+[data-v=b] .btn.wa{background:transparent;color:var(--accent);border-color:var(--line)}
+[data-v=b] .btn.wa:hover{border-color:var(--accent)}
+
+/* exclusions */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:999px;background:var(--surface-2);font-size:14px;font-weight:600}
+[data-v=b] .chip{background:transparent;border:1px solid var(--line);font-weight:500}
+.chip .x{width:28px;height:28px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.chip .x:hover{color:var(--danger)}
+.chip .arr{color:var(--danger);font-weight:700}
+.exrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.exrow .mid{font-size:13px;color:var(--muted);text-align:center}
+.exadd{display:grid;gap:8px;margin-top:8px}
+@media(min-width:560px){.exadd{grid-template-columns:1fr auto}}
+.check{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:12px;color:var(--text);font-weight:400}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+
+/* side / results */
+.drawcard{text-align:center}
+[data-v=a] .drawcard{background:linear-gradient(180deg,var(--surface),#fbf1e2)}
+.stats{display:flex;justify-content:center;gap:24px;margin:4px 0 16px;color:var(--muted);font-size:13px}
+.stats b{display:block;font:600 24px/1.1 var(--f-num);color:var(--text)}
+[data-v=a] .stats b{font-family:var(--f-head)}
+.note{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:13px;color:var(--muted);margin-top:12px}
+.note svg{flex:none;margin-top:2px}
+.alert{display:none;gap:10px;text-align:left;padding:12px 14px;border-radius:var(--radius-sm);background:var(--danger-soft);color:var(--danger);font-size:14px;margin-bottom:12px;border:1px solid transparent}
+[data-v=b] .alert{border-color:rgba(255,107,90,.3)}
+.alert b{display:block}
+.alert span{color:var(--text);opacity:.85}
+.err .alert{display:flex}
+.err .sendcard{display:none}
+
+.sendlist{display:grid;margin-top:8px}
+.srow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0}
+.srow .who{flex:1;min-width:0}
+.srow .who b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .who small{font:400 12px/1.2 var(--f-num);color:var(--muted)}
+.sent{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+.tick{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.tick input{width:22px;height:22px;accent-color:var(--accent)}
+.srow.done .who b{color:var(--muted)}
+.progress{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:12px 0 4px}
+.progress i{display:block;height:100%;width:40%;background:var(--accent);border-radius:inherit}
+.pmeta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.pmeta b{font-family:var(--f-num);color:var(--text)}
+
+/* ---------- reveal ---------- */
+.reveal{min-height:calc(100vh - 44px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 16px 48px;overflow:hidden;position:relative}
+[data-v=a] .reveal{background:radial-gradient(120% 80% at 50% 0%,#fffaf2 0,#f6efe4 55%,#efe2cf 100%)}
+[data-v=b] .reveal{background:radial-gradient(60% 50% at 50% 45%,rgba(200,240,81,.08),transparent 70%),var(--bg)}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+[data-v=b] .eyebrow{font:500 12px/1 var(--f-num);letter-spacing:.1em;color:var(--muted)}
+.reveal h2{font:700 28px/1.15 var(--f-head);margin:8px 0 4px;letter-spacing:-.01em}
+[data-v=b] .reveal h2{font-weight:600;font-size:24px;letter-spacing:-.03em}
+.reveal .hi{color:var(--muted);font-size:15px}
+
+.giftbtn{border:0;background:none;padding:0;margin:40px 0 24px;position:relative;width:200px;height:200px;-webkit-tap-highlight-color:transparent}
+.giftbtn:focus-visible{outline:3px solid var(--accent);outline-offset:8px;border-radius:16px}
+.box,.lid{position:absolute;left:50%;transform:translateX(-50%)}
+.box{bottom:0;width:160px;height:120px;border-radius:6px}
+.lid{bottom:116px;width:180px;height:38px;border-radius:6px;transition:transform .7s cubic-bezier(.2,.9,.3,1.3),opacity .5s .3s;transform-origin:20% 100%}
+.box::before,.lid::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:22px;transform:translateX(-50%)}
+.bow{position:absolute;left:50%;top:-30px;width:70px;height:34px;transform:translateX(-50%)}
+.bow::before,.bow::after{content:"";position:absolute;bottom:0;width:34px;height:30px;border-radius:50% 50% 10% 50%}
+.bow::before{left:0;transform:rotate(-20deg)}
+.bow::after{right:0;transform:scaleX(-1) rotate(-20deg)}
+[data-v=a] .box{background:linear-gradient(90deg,#a3222a,#c22e37 40%,#a3222a)}
+[data-v=a] .lid{background:linear-gradient(90deg,#8f1d24,#b3262e 40%,#8f1d24);box-shadow:0 6px 10px -4px rgba(0,0,0,.35)}
+[data-v=a] .box::before,[data-v=a] .lid::before{background:var(--gold)}
+[data-v=a] .bow::before,[data-v=a] .bow::after{border:7px solid var(--gold)}
+[data-v=a] .giftbtn::after{content:"";position:absolute;left:10%;right:10%;bottom:-14px;height:16px;border-radius:50%;background:rgba(80,40,20,.18);filter:blur(6px)}
+[data-v=b] .box,[data-v=b] .lid{border:1.5px solid var(--text);background:var(--bg)}
+[data-v=b] .box::before,[data-v=b] .lid::before{background:var(--accent);width:14px}
+[data-v=b] .bow::before,[data-v=b] .bow::after{border:1.5px solid var(--accent)}
+
+.giftbtn:not(.open) .box{animation:wiggle 3s ease-in-out infinite}
+.giftbtn:not(.open) .lid{animation:wiggleLid 3s ease-in-out infinite}
+@keyframes wiggle{0%,80%,100%{transform:translateX(-50%) rotate(0)}85%{transform:translateX(-50%) rotate(-3deg)}90%{transform:translateX(-50%) rotate(3deg)}95%{transform:translateX(-50%) rotate(-2deg)}}
+@keyframes wiggleLid{0%,80%,100%{transform:translateX(-50%) translateY(0)}85%,95%{transform:translateX(-50%) translateY(-6px) rotate(-2deg)}90%{transform:translateX(-50%) translateY(-4px) rotate(2deg)}}
+.giftbtn.open .lid{transform:translateX(-50%) translate(-70px,-120px) rotate(-35deg);opacity:0}
+.giftbtn.open .box{transform:translateX(-50%) translateY(30px);opacity:0;transition:transform .5s .35s,opacity .4s .45s}
+
+.tap{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px}
+.result{display:none;animation:rise .6s .55s both}
+.revealed .result{display:block}
+.revealed .tap,.revealed .hi-wrap{display:none}
+.revealed .giftbtn{margin:0;height:0;pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.result .lbl{font-size:15px;color:var(--muted)}
+.result .name{font:700 56px/1.05 var(--f-head);margin:8px 0 28px;letter-spacing:-.02em;color:var(--primary)}
+[data-v=b] .result .name{font-weight:600;font-size:64px;letter-spacing:-.05em;color:var(--accent)}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:0 auto}
+.details div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;text-align:left}
+.details small{display:block;font-size:12px;color:var(--muted)}
+.details b{font:600 17px/1.3 var(--f-num)}
+[data-v=a] .details b{font-family:var(--f-head)}
+.details .wide{grid-column:1/-1}
+.details .wide b{font-family:var(--f-head)}
+.secret{margin-top:24px;font-size:13px;color:var(--muted);display:flex;gap:8px;justify-content:center;align-items:center}
+.again{margin-top:20px;font-size:13px;color:var(--muted);background:none;border:0;text-decoration:underline;min-height:44px}
+
+/* A: spadający śnieg na odsłonięciu */
+.snow{position:absolute;inset:0;pointer-events:none;display:none}
+[data-v=a] .snow{display:block}
+.snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.08);animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+/* B: konfetti linie po otwarciu */
+.spark{position:absolute;left:50%;top:50%;width:2px;height:16px;background:var(--accent);opacity:0;border-radius:2px}
+[data-v=b] .revealed .spark{animation:burst .9s .35s ease-out both}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--r)) translateY(0)}100%{opacity:0;transform:rotate(var(--r)) translateY(-160px)}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.result{opacity:1}}
+</style>
+</head>
+<body>
+<div id="root" data-v="a">
+
+<nav class="mockbar" aria-label="Przełącznik mocków">
+  <div class="grp"><button data-set="v" data-val="a" aria-pressed="true">A · Świąteczny</button><button data-set="v" data-val="b" aria-pressed="false">B · Minimal</button></div>
+  <div class="grp"><button data-set="s" data-val="org" aria-pressed="true">Organizator</button><button data-set="s" data-val="rev" aria-pressed="false">Odsłonięcie</button></div>
+  <div class="grp"><button data-set="e" data-val="ok" aria-pressed="true">Po losowaniu</button><button data-set="e" data-val="err" aria-pressed="false">Błąd</button></div>
+</nav>
+
+<div class="stage">
+<!-- ================= ORGANIZATOR ================= -->
+<section class="screen on" id="org">
+ <div class="wrap">
+  <header class="hdr">
+   <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/></svg></div>
+   <div><h1>Secret Santa</h1><p>Losowanie par z wysyłką przez WhatsApp</p></div>
+  </header>
+
+  <div class="grid">
+   <div class="col">
+    <div class="card">
+     <h2>Wydarzenie</h2>
+     <p class="sub">Opcjonalne. Trafi do wiadomości i na ekran odsłonięcia.</p>
+     <div class="fields three">
+      <div><label for="ev">Nazwa</label><input id="ev" class="in" value="Wigilia u Kowalskich"></div>
+      <div><label for="bd">Budżet</label><input id="bd" class="in num" value="100 zł"></div>
+      <div><label for="dt">Data wymiany</label><input id="dt" class="in num" type="date" value="2026-12-24"></div>
+     </div>
+    </div>
+
+    <div class="card">
+     <h2>Uczestnicy <span class="n">5 osób</span></h2>
+     <p class="sub">Numer w formacie międzynarodowym, np. +48 600 100 200.</p>
+     <div class="plist">
+      <div class="prow me"><div class="av">M</div><div class="ins"><input class="in" aria-label="Imię" value="Maks"><input class="in num" aria-label="Numer WhatsApp" value="+48 600 111 222"></div><button class="ico" aria-label="Usuń Maks">✕</button></div>
+      <div class="prow"><div class="av">A</div><div class="ins"><input class="in" aria-label="Imię" value="Ania"><input class="in num" aria-label="Numer WhatsApp" value="+48 601 222 333"></div><button class="ico" aria-label="Usuń Ania">✕</button></div>
+      <div class="prow"><div class="av">B</div><div class="ins"><input class="in" aria-label="Imię" value="Bartek"><input class="in num" aria-label="Numer WhatsApp" value="+48 602 333 444"></div><button class="ico" aria-label="Usuń Bartek">✕</button></div>
+      <div class="prow"><div class="av">K</div><div class="ins"><input class="in" aria-label="Imię" value="Kasia"><input class="in num" aria-label="Numer WhatsApp" value="+44 7700 900123"></div><button class="ico" aria-label="Usuń Kasia">✕</button></div>
+      <div class="prow"><div class="av">T</div><div class="ins"><input class="in" aria-label="Imię" value="Tomek"><input class="in num" aria-label="Numer WhatsApp" value="+48 603 444 555"></div><button class="ico" aria-label="Usuń Tomek">✕</button></div>
+     </div>
+     <button class="btn ghost">+ Dodaj osobę</button>
+    </div>
+
+    <div class="card">
+     <h2>Wykluczenia <span class="n">2</span></h2>
+     <p class="sub">Kto kogo nie może wylosować.</p>
+     <div class="chips">
+      <span class="chip">Ania <span class="arr">↮</span> Bartek <button class="x" aria-label="Usuń wykluczenie">✕</button></span>
+      <span class="chip">Kasia <span class="arr">→</span> Tomek <button class="x" aria-label="Usuń wykluczenie">✕</button></span>
+     </div>
+     <div class="exadd">
+      <div class="exrow">
+       <select class="in" aria-label="Kto"><option>Maks</option><option>Ania</option></select>
+       <span class="mid">nie losuje</span>
+       <select class="in" aria-label="Kogo"><option>Kasia</option><option>Tomek</option></select>
+      </div>
+      <button class="btn">Dodaj</button>
+     </div>
+     <label class="check"><input type="checkbox" checked> W obie strony (para nie losuje siebie nawzajem)</label>
+    </div>
+   </div>
+
+   <aside class="col side" id="side">
+    <div class="card drawcard">
+     <div class="stats"><div><b>5</b>osób</div><div><b>2</b>wykluczenia</div><div><b>100 zł</b>budżet</div></div>
+     <div class="alert" role="alert">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>
+      <div><b>Nie da się wylosować par</b><span>Kasia nie ma nikogo do wylosowania przy obecnych wykluczeniach. Usuń jedno z nich albo dodaj osobę.</span></div>
+     </div>
+     <button class="btn primary">Losuj</button>
+     <p class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Wyniki są ukryte, także przed tobą. Każdy zobaczy tylko swoją osobę w osobistym linku.</p>
+    </div>
+
+    <div class="card sendcard">
+     <h2>Wysyłka <span class="n">2 / 5</span></h2>
+     <div class="progress"><i></i></div>
+     <div class="sendlist">
+      <div class="srow done"><label class="tick" aria-label="Wysłano"><input type="checkbox" checked></label><div class="who"><b>Maks</b><small>+48 600 111 222</small></div><span class="sent">✓ wysłano</span></div>
+      <div class="srow done"><label class="tick" aria-label="Wysłano"><input type="checkbox" checked></label><div class="who"><b>Ania</b><small>+48 601 222 333</small></div><span class="sent">✓ wysłano</span></div>
+      <div class="srow"><label class="tick" aria-label="Wysłano"><input type="checkbox"></label><div class="who"><b>Bartek</b><small>+48 602 333 444</small></div><button class="btn wa">WhatsApp</button></div>
+      <div class="srow"><label class="tick" aria-label="Wysłano"><input type="checkbox"></label><div class="who"><b>Kasia</b><small>+44 7700 900123</small></div><button class="btn wa">WhatsApp</button></div>
+      <div class="srow"><label class="tick" aria-label="Wysłano"><input type="checkbox"></label><div class="who"><b>Tomek</b><small>+48 603 444 555</small></div><button class="btn wa">WhatsApp</button></div>
+     </div>
+    </div>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<!-- ================= ODSŁONIĘCIE ================= -->
+<section class="screen" id="rev">
+ <div class="reveal" id="revealBox">
+  <div class="snow" id="snow"></div>
+  <div class="hi-wrap">
+   <p class="eyebrow">Wigilia u Kowalskich</p>
+   <h2>Cześć, Bartek!</h2>
+   <p class="hi">Ktoś czeka na twój prezent.</p>
+  </div>
+  <button class="giftbtn" id="gift" aria-label="Otwórz prezent">
+   <span class="lid"><span class="bow"></span></span>
+   <span class="box"></span>
+  </button>
+  <p class="tap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V6a2 2 0 1 1 4 0v5m0-1a2 2 0 1 1 4 0v3a7 7 0 0 1-14 0v-2a2 2 0 1 1 4 0"/></svg>Dotknij, aby otworzyć</p>
+
+  <div class="result" aria-live="polite">
+   <p class="lbl">Bartek, twoja osoba to:</p>
+   <p class="name">Kasia</p>
+   <div class="details">
+    <div><small>Budżet</small><b>100 zł</b></div>
+    <div><small>Wymiana</small><b>24.12.2026</b></div>
+    <div class="wide"><small>Wydarzenie</small><b>Wigilia u Kowalskich</b></div>
+   </div>
+   <p class="secret"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5z"/></svg>Zachowaj to dla siebie 🤫</p>
+   <button class="again" id="again">Zamknij prezent (mock)</button>
+  </div>
+ </div>
+</section>
+</div>
+</div>
+
+<script>
+const root=document.getElementById('root'), side=document.getElementById('side');
+document.querySelectorAll('.mockbar button').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.set,v=b.dataset.val;
+  document.querySelectorAll(`[data-set=${k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(k==='v') root.dataset.v=v;
+  if(k==='s'){document.getElementById('org').classList.toggle('on',v==='org');document.getElementById('rev').classList.toggle('on',v==='rev');}
+  if(k==='e') side.classList.toggle('err',v==='err');
+});
+const gift=document.getElementById('gift'), box=document.getElementById('revealBox');
+gift.onclick=()=>{gift.classList.add('open');setTimeout(()=>box.classList.add('revealed'),450)};
+document.getElementById('again').onclick=()=>{box.classList.remove('revealed');gift.classList.remove('open')};
+// śnieg (A) i iskry (B) – dekoracja
+const snow=document.getElementById('snow');
+for(let i=0;i<28;i++){const s=document.createElement('i');const z=2+Math.random()*5;s.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${.5+Math.random()*.5};animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*18}s`;snow.appendChild(s)}
+for(let i=0;i<12;i++){const s=document.createElement('span');s.className='spark';s.style.setProperty('--r',i*30+'deg');box.appendChild(s)}
+</script>
+</body>
+</html>
