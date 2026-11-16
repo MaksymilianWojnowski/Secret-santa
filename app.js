@@ -317,6 +317,11 @@ function initOrganizer() {
     save();
     renderAll();
   };
+  $('reset-all').onclick = () => {
+    if (!confirm(t('resetConfirm'))) return;
+    try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
+    location.reload();
+  };
   $('redraw').onclick = () => {
     if (!confirm(t('redrawConfirm'))) return;
     state.draw = null;
@@ -350,7 +355,7 @@ function initOrganizer() {
     const drawn = !!state.draw;
     // after the draw only phone numbers stay editable (links contain names, not numbers)
     $('form').querySelectorAll('input,select,button,textarea,summary').forEach(el => {
-      el.disabled = drawn && el.dataset.f !== 'phone';
+      el.toggleAttribute('disabled', drawn && el.dataset.f !== 'phone'); // attribute, so <summary> is covered too
     });
     $('form').classList.toggle('locked', drawn);
     $('draw').hidden = drawn;
