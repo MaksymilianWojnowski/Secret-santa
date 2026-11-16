@@ -369,7 +369,8 @@ function initOrganizer() {
       } else if (hasPhone(p)) {
         const a = document.createElement('a');
         a.className = 'btn wa';
-        a.href = `https://wa.me/${SS.normalizePhone(p.phone).slice(1)}?text=${encodeURIComponent(message(p))}`;
+        // api.whatsapp.com, not wa.me: the wa.me redirect mangles emoji outside the BMP (🎅 -> �)
+        a.href = `https://api.whatsapp.com/send?phone=${SS.normalizePhone(p.phone).slice(1)}&text=${encodeURIComponent(message(p))}`;
         a.target = '_blank';
         a.rel = 'noopener';
         a.textContent = t('whatsapp');
