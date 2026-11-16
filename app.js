@@ -177,6 +177,8 @@ function initOrganizer() {
     const p = byId(row.dataset.id);
     p[e.target.dataset.f] = e.target.value;
     e.target.removeAttribute('aria-invalid');
+    // phone fixed after the draw: links stay valid, but this person needs the message again
+    if (state.draw && e.target.dataset.f === 'phone') delete state.sent[p.id];
     if (e.target.dataset.f === 'name') {
       row.querySelector('.av').textContent = (p.name.trim()[0] || '?').toUpperCase();
       row.querySelector('button').setAttribute('aria-label', t('remove', { name: p.name || '?' }));
@@ -315,6 +317,11 @@ function initOrganizer() {
     save();
     renderAll();
   };
+  $('redraw').onclick = () => {
+    if (!confirm(t('redrawConfirm'))) return;
+    state.draw = null;
+    $('draw').onclick();
+  };
 
   /* ---- side / sending ---- */
   const baseUrl = () => location.href.split('#')[0];
@@ -341,9 +348,13 @@ function initOrganizer() {
     $('st-budget-box').hidden = !state.event.budget.trim();
 
     const drawn = !!state.draw;
-    $('form').disabled = drawn;
+    // after the draw only phone numbers stay editable (links contain names, not numbers)
+    $('form').querySelectorAll('input,select,button,textarea,summary').forEach(el => {
+      el.disabled = drawn && el.dataset.f !== 'phone';
+    });
+    $('form').classList.toggle('locked', drawn);
     $('draw').hidden = drawn;
-    $('new-draw').hidden = !drawn;
+    $('after-draw').hidden = !drawn;
     $('note').textContent = drawn ? t('locked') : t('privacy');
     $('send-card').hidden = !drawn;
     if (!drawn) return;
@@ -360,17 +371,23 @@ function initOrganizer() {
       box.setAttribute('aria-label', t('markSent', { name: p.name }));
       box.onchange = () => { state.sent[p.id] = box.checked; save(); renderSide(); };
       row.querySelector('b').textContent = p.name;
+      const phone = SS.normalizePhone(p.phone);
       row.querySelector('small').textContent = hasPhone(p) ? p.phone : t('noPhone');
       if (done) {
         const s = document.createElement('span');
         s.className = 'sent';
         s.textContent = t('sent');
         row.appendChild(s);
-      } else if (hasPhone(p)) {
+      } else if (hasPhone(p) && !phone) {
+        const s = document.createElement('span');
+        s.className = 'sent bad';
+        s.textContent = t('badPhone');
+        row.appendChild(s);
+      } else if (phone) {
         const a = document.createElement('a');
         a.className = 'btn wa';
         // api.whatsapp.com, not wa.me: the wa.me redirect mangles emoji outside the BMP (🎅 -> �)
-        a.href = `https://api.whatsapp.com/send?phone=${SS.normalizePhone(p.phone).slice(1)}&text=${encodeURIComponent(message(p))}`;
+        a.href = `https://api.whatsapp.com/send?phone=${phone.slice(1)}&text=${encodeURIComponent(message(p))}`;
         a.target = '_blank';
         a.rel = 'noopener';
         a.textContent = t('whatsapp');

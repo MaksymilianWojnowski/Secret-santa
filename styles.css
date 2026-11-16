@@ -13,7 +13,10 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 fieldset{border:0;padding:0;min-width:0}
-fieldset:disabled{opacity:.6}
+.locked :disabled,.locked summary[disabled]{opacity:.55;pointer-events:none}
+.after{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.after .btn{padding:10px 8px;font-size:15px;white-space:nowrap}
+.sent.bad{color:var(--danger)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .page{min-height:100vh;background-image:radial-gradient(circle at 12% 8%,rgba(179,38,46,.06) 0 140px,transparent 141px),radial-gradient(circle at 92% 30%,rgba(47,93,70,.07) 0 180px,transparent 181px)}
